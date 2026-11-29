@@ -1,0 +1,161 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: monitoring
+spec:
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: monitoring
+  project: default
+  sources:
+    - repoURL: https://prometheus-community.github.io/helm-charts
+      chart: kube-prometheus-stack
+      targetRevision: 94.2.2
+      helm:
+        releaseName: kube-prometheus-stack
+        valuesObject:
+          kubeControllerManager:
+            enabled: false
+          kubeScheduler:
+            enabled: false
+          kubeProxy:
+            enabled: false
+          kubeEtcd:
+            enabled: false
+
+          prometheus:
+            prometheusSpec:
+              externalUrl: https://prometheus.kube.homelabserver.dev
+              retention: 15d
+              retentionSize: 18GB
+              serviceMonitorSelectorNilUsesHelmValues: false
+              podMonitorSelectorNilUsesHelmValues: false
+              probeSelectorNilUsesHelmValues: false
+              scrapeConfigSelectorNilUsesHelmValues: false
+              ruleSelectorNilUsesHelmValues: false
+              storageSpec:
+                volumeClaimTemplate:
+                  spec:
+                    accessModes: [ReadWriteOnce]
+                    resources:
+                      requests:
+                        storage: 20Gi
+              resources:
+                requests:
+                  cpu: 200m
+                  memory: 1Gi
+                limits:
+                  cpu: "2"
+                  memory: 3Gi
+
+          alertmanager:
+            alertmanagerSpec:
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 32Mi
+                limits:
+                  cpu: 200m
+                  memory: 128Mi
+
+          grafana:
+            defaultDashboardsEditable: false
+            defaultDashboardsTimezone: browser
+            persistence:
+              enabled: false
+            env:
+              GF_SECURITY_DISABLE_INITIAL_ADMIN_CREATION: "true"
+            sidecar:
+              dashboards:
+                skipReload: true
+                initDashboards: true
+                watchMethod: LIST
+                provider:
+                  allowUiUpdates: false
+              datasources:
+                skipReload: true
+                initDatasources: true
+                watchMethod: LIST
+            dashboardProviders:
+              dashboardproviders.yaml:
+                apiVersion: 1
+                providers:
+                  - name: git
+                    type: file
+                    folder: ""
+                    disableDeletion: false
+                    allowUiUpdates: false
+                    updateIntervalSeconds: 30
+                    options:
+                      path: /var/lib/grafana/dashboards/git
+            dashboardsConfigMaps:
+              git: grafana-dashboards
+            extraSecretMounts:
+              - name: oidc
+                secretName: grafana-oidc
+                mountPath: /secrets/oidc
+                readOnly: true
+            grafana.ini:
+              server:
+                root_url: https://grafana.kube.homelabserver.dev
+              analytics:
+                reporting_enabled: false
+                check_for_updates: false
+                check_for_plugin_updates: false
+                feedback_links_enabled: false
+              news:
+                news_feed_enabled: false
+              users:
+                allow_sign_up: false
+                allow_org_create: false
+                viewers_can_edit: true
+              snapshots:
+                enabled: false
+              public_dashboards:
+                enabled: false
+              auth:
+                disable_login_form: true
+              auth.basic:
+                enabled: false
+              auth.generic_oauth:
+                enabled: true
+                name: authentik
+                auto_login: true
+                allow_sign_up: true
+                client_id: $__file{/secrets/oidc/client-id}
+                client_secret: $__file{/secrets/oidc/client-secret}
+                scopes: openid profile email
+                auth_url: https://authentik.kube.homelabserver.dev/application/o/authorize/
+                token_url: https://authentik.kube.homelabserver.dev/application/o/token/
+                api_url: https://authentik.kube.homelabserver.dev/application/o/userinfo/
+                signout_redirect_url: https://authentik.kube.homelabserver.dev/application/o/grafana/end-session/
+                use_pkce: true
+                login_attribute_path: preferred_username
+                name_attribute_path: name
+                email_attribute_path: email
+                role_attribute_path: "'Viewer'"
+                skip_org_role_sync: false
+            resources:
+              requests:
+                cpu: 100m
+                memory: 256Mi
+              limits:
+                cpu: "1"
+                memory: 1Gi
+    - path: monitoring
+      repoURL: git@github.com:It-depends-IT/deployment.git
+      targetRevision: main
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true
+      - CreateNamespace=true
+      - SkipDryRunOnMissingResource=true
+    retry:
+      limit: -1
+      backoff:
+        duration: 30s
+        factor: 2
+        maxDuration: 5m
