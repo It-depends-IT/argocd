@@ -1,0 +1,13 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: group1-argocd
+  namespace: env-group1-argocd
+spec:
+  description: group1
+  sourceRepos:
+    - 'git@github.com:It-depends-IT/argocd.git'
+  destinations:
+    - namespace: group1-dev
+      server: https://kubernetes.default.svc
+  clusterResourceWhitelist: []
