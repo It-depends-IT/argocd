@@ -2,6 +2,7 @@ apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
   name: nurse-training-app
+  namespace: env-group1-argocd
 spec:
   destination:
     server: https://kubernetes.default.svc
@@ -10,7 +11,7 @@ spec:
   source:
     path: overlays/test
     repoURL: git@github.com:It-depends-IT/deployment.git
-    targetRevision: main
+    targetRevision: openshift
   syncPolicy:
     automated:
       prune: true

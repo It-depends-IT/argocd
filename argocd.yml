@@ -7,6 +7,7 @@ spec:
   description: group1
   sourceRepos:
     - 'git@github.com:It-depends-IT/argocd.git'
+    - 'git@github.com:It-depends-IT/deployment.git'
   destinations:
     - namespace: env-group1-test
       server: https://kubernetes.default.svc
