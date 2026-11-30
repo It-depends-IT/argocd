@@ -6,7 +6,7 @@ spec:
   destination:
     server: https://kubernetes.default.svc
     namespace: env-group1-test
-  project: default
+  project: group1-argocd
   source:
     path: overlays/test
     repoURL: git@github.com:It-depends-IT/deployment.git
