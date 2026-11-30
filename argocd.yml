@@ -8,6 +8,6 @@ spec:
   sourceRepos:
     - 'git@github.com:It-depends-IT/argocd.git'
   destinations:
-    - namespace: group1-dev
+    - namespace: env-group1-test
       server: https://kubernetes.default.svc
   clusterResourceWhitelist: []
