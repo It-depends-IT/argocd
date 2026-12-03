@@ -59,19 +59,14 @@ spec:
                   memory: 128Mi
 
           grafana:
-            defaultDashboardsEditable: false
-            defaultDashboardsTimezone: browser
+            defaultDashboardsEnabled: false
             persistence:
               enabled: false
             env:
               GF_SECURITY_DISABLE_INITIAL_ADMIN_CREATION: "true"
             sidecar:
               dashboards:
-                skipReload: true
-                initDashboards: true
-                watchMethod: LIST
-                provider:
-                  allowUiUpdates: false
+                enabled: false
               datasources:
                 skipReload: true
                 initDatasources: true
