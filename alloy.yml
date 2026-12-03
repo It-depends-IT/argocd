@@ -1,0 +1,146 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: alloy
+spec:
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: monitoring
+  project: default
+  source:
+    repoURL: https://grafana.github.io/helm-charts
+    chart: alloy
+    targetRevision: 1.16.0
+    helm:
+      releaseName: alloy
+      valuesObject:
+        controller:
+          type: statefulset
+          replicas: 1
+          volumeClaimTemplates:
+            - metadata:
+                name: data
+              spec:
+                accessModes: [ReadWriteOnce]
+                resources:
+                  requests:
+                    storage: 1Gi
+
+        global:
+          podSecurityContext:
+            runAsNonRoot: true
+            runAsUser: 473
+            runAsGroup: 473
+            fsGroup: 473
+            seccompProfile:
+              type: RuntimeDefault
+
+        rbac:
+          rules:
+            - apiGroups: [""]
+              resources: ["pods", "pods/log", "namespaces", "events"]
+              verbs: ["get", "list", "watch"]
+
+        serviceMonitor:
+          enabled: true
+
+        alloy:
+          enableReporting: false
+          storagePath: /var/lib/alloy
+          mounts:
+            extra:
+              - name: data
+                mountPath: /var/lib/alloy
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          configMap:
+            content: |
+              // The logs of every container in the cluster, read through the Kubernetes API.
+              discovery.kubernetes "pods" {
+                role = "pod"
+              }
+
+              discovery.relabel "pods" {
+                targets = discovery.kubernetes.pods.targets
+
+                rule {
+                  target_label = "job"
+                  replacement  = "kubernetes-pods"
+                }
+                rule {
+                  source_labels = ["__meta_kubernetes_namespace"]
+                  target_label  = "namespace"
+                }
+                rule {
+                  source_labels = ["__meta_kubernetes_pod_name"]
+                  target_label  = "pod"
+                }
+                rule {
+                  source_labels = ["__meta_kubernetes_pod_container_name"]
+                  target_label  = "container"
+                }
+                rule {
+                  source_labels = ["__meta_kubernetes_pod_node_name"]
+                  target_label  = "node"
+                }
+                // app: the app.kubernetes.io/name label, else the app label, else the container name.
+                rule {
+                  source_labels = [
+                    "__meta_kubernetes_pod_label_app_kubernetes_io_name",
+                    "__meta_kubernetes_pod_label_app",
+                    "__meta_kubernetes_pod_container_name",
+                  ]
+                  separator    = ";"
+                  regex        = ";*([^;]+).*"
+                  target_label = "app"
+                }
+              }
+
+              loki.source.kubernetes "pods" {
+                targets    = discovery.relabel.pods.output
+                forward_to = [loki.process.pods.receiver]
+              }
+
+              // loki.source.kubernetes adds instance="<namespace>/<pod>:<container>", which
+              // repeats the labels above.
+              loki.process "pods" {
+                stage.label_drop {
+                  values = ["instance"]
+                }
+                forward_to = [loki.write.default.receiver]
+              }
+
+              // Kubernetes events (scheduling, image pulls, probes failing, OOM kills, ...) as logfmt lines.
+              loki.source.kubernetes_events "events" {
+                job_name   = "kubernetes-events"
+                forward_to = [loki.write.default.receiver]
+              }
+
+              loki.write "default" {
+                endpoint {
+                  url = "http://loki.monitoring.svc:3100/loki/api/v1/push"
+                }
+              }
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true
+      - CreateNamespace=true
+    retry:
+      limit: -1
+      backoff:
+        duration: 30s
+        factor: 2
+        maxDuration: 5m
