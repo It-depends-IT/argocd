@@ -23,6 +23,16 @@ spec:
           kubeEtcd:
             enabled: false
 
+          prometheus-node-exporter:
+            tolerations:
+              - operator: Exists
+            prometheus:
+              monitor:
+                relabelings:
+                  - sourceLabels: [__meta_kubernetes_pod_node_name]
+                    targetLabel: instance
+                    action: replace
+
           prometheus:
             prometheusSpec:
               externalUrl: https://prometheus.kube.homelabserver.dev
