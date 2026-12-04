@@ -7,11 +7,11 @@ spec:
   destination:
     server: https://kubernetes.default.svc
     namespace: env-group1-test
-  project: group1-argocd
+  project: paas-env-group1
   source:
     path: overlays/test
-    repoURL: git@github.com:It-depends-IT/deployment.git
-    targetRevision: openshift
+    repoURL: https://github.com/It-depends-IT/deployment-openshift.git
+    targetRevision: main
   syncPolicy:
     automated:
       prune: true
