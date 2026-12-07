@@ -146,7 +146,8 @@ spec:
                 login_attribute_path: preferred_username
                 name_attribute_path: name
                 email_attribute_path: email
-                role_attribute_path: "'Viewer'"
+                role_attribute_path: contains(groups[*], 'grafana-admins') && 'GrafanaAdmin' || 'Viewer'
+                allow_assign_grafana_admin: true
                 skip_org_role_sync: false
             resources:
               requests:
