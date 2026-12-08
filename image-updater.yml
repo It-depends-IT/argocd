@@ -31,27 +31,7 @@ spec:
         - alias: queue-worker
           imageName: ghcr.io/it-depends-it/nurse-training-app-queue-worker:develop
         - alias: frontend
-          imageName: ghcr.io/it-depends-it/frontend-web:pre-release
-    - namePattern: env-staging
-      commonUpdateSettings:
-        updateStrategy: digest
-      images:
-        - alias: auth
-          imageName: ghcr.io/it-depends-it/nurse-training-app-auth:pre-release
-        - alias: cms
-          imageName: ghcr.io/it-depends-it/nurse-training-app-cms:pre-release
-        - alias: courses
-          imageName: ghcr.io/it-depends-it/nurse-training-app-courses:pre-release
-        - alias: db-manager
-          imageName: ghcr.io/it-depends-it/nurse-training-app-db-manager:pre-release
-          commonUpdateSettings:
-            forceUpdate: true
-        - alias: docs
-          imageName: ghcr.io/it-depends-it/nurse-training-app-docs:pre-release
-        - alias: queue-worker
-          imageName: ghcr.io/it-depends-it/nurse-training-app-queue-worker:pre-release
-        - alias: frontend
-          imageName: ghcr.io/it-depends-it/frontend-web:pre-release
+          imageName: ghcr.io/it-depends-it/frontend-web:develop
     - namePattern: env-prod
       commonUpdateSettings:
         updateStrategy: digest
