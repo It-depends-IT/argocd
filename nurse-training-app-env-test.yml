@@ -1,0 +1,27 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: nurse-training-app-env-test
+spec:
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: env-test
+  # The AppProject, the env-test namespace and its quota are managed by the
+  # cluster (nurse-training-app.yml in jelcoo/cluster-argocd), not from here.
+  project: nurse-training-app
+  source:
+    path: overlays/test
+    repoURL: git@github.com:It-depends-IT/deployment.git
+    targetRevision: cluster-jelco
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true
+    retry:
+      limit: -1
+      backoff:
+        duration: 30s
+        factor: 2
+        maxDuration: 5m
