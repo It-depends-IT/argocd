@@ -108,6 +108,15 @@ spec:
                 secretName: grafana-oidc
                 mountPath: /secrets/oidc
                 readOnly: true
+              - name: discord
+                secretName: grafana-discord
+                mountPath: /secrets/discord
+                readOnly: true
+            extraConfigmapMounts:
+              - name: alerting
+                configMap: grafana-alerting
+                mountPath: /etc/grafana/provisioning/alerting
+                readOnly: true
             grafana.ini:
               server:
                 root_url: https://grafana.kube.homelabserver.dev
