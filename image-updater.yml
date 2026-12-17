@@ -31,4 +31,4 @@ spec:
         - alias: queue-worker
           imageName: ghcr.io/it-depends-it/nurse-training-app-queue-worker:develop
         - alias: frontend
-          imageName: ghcr.io/it-depends-it/frontend-web:pre-release
+          imageName: ghcr.io/it-depends-it/frontend-web:develop

@@ -12,7 +12,7 @@ argocd-image-updater and CloudNativePG, so this branch only holds:
 | File                              | What                                                          |
 |-----------------------------------|---------------------------------------------------------------|
 | `nurse-training-app-env-test.yml` | `overlays/test` of It-depends-IT/deployment, branch `cluster-jelco`, into `env-test` |
-| `image-updater.yml`               | `ImageUpdater` that commits new `develop`/`pre-release` digests to that branch |
+| `image-updater.yml`               | `ImageUpdater` that commits new `develop` digests to that branch |
 
 What these may do is limited on the cluster side:
 
