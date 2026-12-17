@@ -15,6 +15,9 @@ spec:
     automated:
       prune: true
       selfHeal: true
+    managedNamespaceMetadata:
+      annotations:
+        chaos-mesh.org/inject: enabled
     syncOptions:
       - ServerSideApply=true
       - CreateNamespace=true

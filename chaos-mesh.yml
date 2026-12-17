@@ -1,0 +1,84 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: chaos-mesh
+spec:
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: chaos-mesh
+  project: default
+  sources:
+    - repoURL: https://charts.chaos-mesh.org
+      chart: chaos-mesh
+      targetRevision: 2.8.10
+      helm:
+        releaseName: chaos-mesh
+        valuesObject:
+          enableProfiling: false
+
+          controllerManager:
+            enableFilterNamespace: true
+            chaosdSecurityMode: false
+            podChaos:
+              podFailure:
+                pauseImage: registry.k8s.io/pause:3.10
+
+          chaosDaemon:
+            runtime: containerd
+            socketPath: /run/k3s/containerd/containerd.sock
+            resources:
+              requests:
+                cpu: 10m
+                memory: 64Mi
+              limits:
+                memory: 512Mi
+
+          dashboard:
+            securityMode: false
+            rootUrl: https://chaos.kube.homelabserver.dev
+            service:
+              type: ClusterIP
+            persistentVolume:
+              enabled: true
+              size: 1Gi
+              storageClassName: ""
+
+          dnsServer:
+            create: false
+    - path: chaos-mesh
+      repoURL: git@github.com:It-depends-IT/deployment.git
+      targetRevision: main
+  ignoreDifferences:
+    - group: ""
+      kind: Secret
+      name: chaos-mesh-webhook-certs
+      jsonPointers: [/data]
+    - group: ""
+      kind: Secret
+      name: chaos-mesh-daemon-certs
+      jsonPointers: [/data]
+    - group: ""
+      kind: Secret
+      name: chaos-mesh-daemon-client-certs
+      jsonPointers: [/data]
+    - group: admissionregistration.k8s.io
+      kind: MutatingWebhookConfiguration
+      jqPathExpressions: [".webhooks[]?.clientConfig.caBundle"]
+    - group: admissionregistration.k8s.io
+      kind: ValidatingWebhookConfiguration
+      jqPathExpressions: [".webhooks[]?.clientConfig.caBundle"]
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true
+      - CreateNamespace=true
+      - SkipDryRunOnMissingResource=true
+      - RespectIgnoreDifferences=true
+    retry:
+      limit: -1
+      backoff:
+        duration: 30s
+        factor: 2
+        maxDuration: 5m
