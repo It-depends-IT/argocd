@@ -1,0 +1,98 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: vault
+spec:
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: vault
+  project: default
+  sources:
+    - repoURL: https://helm.releases.hashicorp.com
+      chart: vault
+      targetRevision: 0.35.0
+      helm:
+        releaseName: vault
+        valuesObject:
+          injector:
+            enabled: false
+
+          server:
+            image:
+              repository: docker.io/hashicorp/vault
+              tag: 2.2.2@sha256:dfa48c2fa2b0099ccb47681ec5c4804bf5aec9d6879ecfee07ad4b92a5427ad6
+            resources:
+              requests:
+                cpu: 50m
+                memory: 128Mi
+              limits:
+                cpu: 500m
+                memory: 512Mi
+            dataStorage:
+              size: 1Gi
+            volumes:
+              - name: tmp
+                emptyDir: {}
+            volumeMounts:
+              - name: tmp
+                mountPath: /tmp
+            statefulSet:
+              securityContext:
+                pod:
+                  runAsNonRoot: true
+                  runAsUser: 100
+                  runAsGroup: 1000
+                  fsGroup: 1000
+                  seccompProfile:
+                    type: RuntimeDefault
+                container:
+                  allowPrivilegeEscalation: false
+                  readOnlyRootFilesystem: true
+                  capabilities:
+                    drop: [ALL]
+            ha:
+              enabled: true
+              replicas: 3
+              raft:
+                enabled: true
+                setNodeId: true
+                config: |
+                  ui            = true
+                  disable_mlock = true
+
+                  listener "tcp" {
+                    tls_disable     = 1
+                    address         = "[::]:8200"
+                    cluster_address = "[::]:8201"
+                  }
+
+                  storage "raft" {
+                    path = "/vault/data"
+                    retry_join {
+                      leader_api_addr = "http://vault-0.vault-internal:8200"
+                    }
+                    retry_join {
+                      leader_api_addr = "http://vault-1.vault-internal:8200"
+                    }
+                    retry_join {
+                      leader_api_addr = "http://vault-2.vault-internal:8200"
+                    }
+                  }
+
+                  service_registration "kubernetes" {}
+    - path: vault
+      repoURL: git@github.com:It-depends-IT/deployment.git
+      targetRevision: main
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true
+      - CreateNamespace=true
+    retry:
+      limit: -1
+      backoff:
+        duration: 30s
+        factor: 2
+        maxDuration: 5m
